@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>双骰 · 掷骰子</title>
-<meta name="description" content="两颗骰子，一把好运。点一下，掷出你的手气。">
+<meta name="description" content="一颗到四颗骰子，自由选择。点一下，掷出你的手气。">
 <meta name="theme-color" content="#0a211a">
 <meta property="og:title" content="双骰 · 掷骰子">
-<meta property="og:description" content="两颗骰子，一把好运。点一下，掷出你的手气。">
+<meta property="og:description" content="一颗到四颗骰子，自由选择。点一下，掷出你的手气。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='%23f4ecd8'/%3E%3Ccircle cx='21' cy='21' r='6.5' fill='%23c0392b'/%3E%3Ccircle cx='43' cy='43' r='6.5' fill='%231d221f'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -18,7 +18,7 @@
     --serif-cn: "Songti SC", "STZhongsong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
     --serif-num: "Palatino Linotype", "Palatino", "Book Antiqua", "Bodoni 72", "Didot", Georgia, "Times New Roman", serif;
     --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-    --die: clamp(104px, 25vw, 168px);
+    --die: clamp(92px, min(25vw, 20vh), 168px);
     --gap: clamp(16px, 2.6vh, 26px);
   }
 
@@ -198,35 +198,81 @@
     padding: 4px 0;
   }
 
-  .overture {
+  /* 骰子数量选择：1–4 颗 */
+  .count-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .cp-label {
     font-family: var(--serif-cn);
     font-size: 12px;
-    letter-spacing: 0.46em;
-    text-indent: 0.46em;
-    color: rgba(217, 179, 108, 0.58);
-    text-align: center;
+    letter-spacing: 0.24em;
+    color: rgba(217, 179, 108, 0.68);
+    white-space: nowrap;
   }
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(217, 179, 108, 0.3);
+    background: rgba(6, 22, 17, 0.5);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .seg-btn {
+    position: relative;
+    width: 40px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(244, 236, 216, 0.62);
+    font-family: var(--serif-num);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+  .seg-btn:hover:not(:disabled) { color: #f3e2b4; background: rgba(217, 179, 108, 0.1); }
+  .seg-btn[aria-pressed="true"] {
+    color: #2b1a06;
+    background: linear-gradient(180deg, #ffe9ae, #e2b565 55%, #c4923f);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  .seg-btn:focus-visible { outline: 2px solid #f3d58a; outline-offset: 2px; }
+  .seg-btn:disabled { cursor: default; opacity: 0.55; }
+  .seg-btn[aria-pressed="true"]:disabled { opacity: 1; }
 
   .dice {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(18px, 4.4vw, 36px);
     padding: 16px 10px 20px;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     perspective: 900px;
   }
+  /* 颗数越多，单颗越小，始终排成一行 */
+  .dice[data-count="1"] { --die: clamp(120px, min(30vw, 23vh), 184px); gap: 0; }
+  .dice[data-count="2"] { --die: clamp(92px, min(25vw, 20vh), 168px); gap: clamp(16px, 4vw, 34px); }
+  .dice[data-count="3"] { --die: clamp(70px, min(20vw, 16vh), 132px); gap: clamp(12px, 3vw, 26px); }
+  .dice[data-count="4"] { --die: clamp(54px, min(16vw, 13vh), 108px); gap: clamp(8px, 2.2vw, 22px); }
+
   .slot { position: relative; }
   .slot::after {
     content: "";
     position: absolute;
     left: 6%;
     right: 6%;
-    bottom: -20px;
-    height: 16px;
+    bottom: calc(var(--die) * -0.11);
+    height: calc(var(--die) * 0.1);
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
     filter: blur(2px);
@@ -243,17 +289,15 @@
     background: radial-gradient(135% 135% at 20% 12%, #fffdf4 0%, #f7f0dd 34%, #eadfc4 64%, #d3c5a2 100%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.9),
-      inset 0 -7px 14px rgba(107, 88, 48, 0.28),
-      0 7px 0 #b7a883,
-      0 12px 0 #8d7f5d,
-      0 22px 26px rgba(0, 0, 0, 0.5),
+      inset 0 calc(var(--die) * -0.04) calc(var(--die) * 0.08) rgba(107, 88, 48, 0.28),
+      0 calc(var(--die) * 0.042) 0 #b7a883,
+      0 calc(var(--die) * 0.072) 0 #8d7f5d,
+      0 calc(var(--die) * 0.13) calc(var(--die) * 0.16) rgba(0, 0, 0, 0.5),
       0 0 0 1px rgba(255, 255, 255, 0.25);
-    transform: rotate(var(--tilt)) translateY(var(--dy));
+    transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px));
     transform-origin: 50% 62%;
     will-change: transform;
   }
-  #dieA { --tilt: -7deg; --dy: -2px; }
-  #dieB { --tilt: 5deg;  --dy: 4px; }
 
   .die::before {
     content: "";
@@ -296,22 +340,24 @@
   }
 
   @keyframes tumble {
-    0%   { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(1); }
-    12%  { transform: rotate(calc(var(--tilt) - 30deg)) translateY(-36px) scale(1.06); }
-    28%  { transform: rotate(calc(var(--tilt) + 26deg)) translateY(2px) scale(0.97); }
-    44%  { transform: rotate(calc(var(--tilt) - 20deg)) translateY(-22px) scale(1.04); }
-    62%  { transform: rotate(calc(var(--tilt) + 12deg)) translateY(-1px) scale(0.985); }
-    78%  { transform: rotate(calc(var(--tilt) - 6deg)) translateY(-8px) scale(1.01); }
-    100% { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(1); }
+    0%   { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(1); }
+    12%  { transform: rotate(calc(var(--tilt, 0deg) - 30deg)) translateY(-30px) scale(1.06); }
+    28%  { transform: rotate(calc(var(--tilt, 0deg) + 26deg)) translateY(2px) scale(0.97); }
+    44%  { transform: rotate(calc(var(--tilt, 0deg) - 20deg)) translateY(-18px) scale(1.04); }
+    62%  { transform: rotate(calc(var(--tilt, 0deg) + 12deg)) translateY(-1px) scale(0.985); }
+    78%  { transform: rotate(calc(var(--tilt, 0deg) - 6deg)) translateY(-7px) scale(1.01); }
+    100% { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(1); }
   }
-  .dice.rolling .die { animation: tumble 0.74s cubic-bezier(0.36, 0.07, 0.26, 1) both; }
-  .dice.rolling #dieB { animation-delay: 0.05s; }
+  .dice.rolling .die { animation: tumble 0.72s cubic-bezier(0.36, 0.07, 0.26, 1) both; }
+  .dice.rolling .slot:nth-child(2) .die { animation-delay: 0.03s; }
+  .dice.rolling .slot:nth-child(3) .die { animation-delay: 0.06s; }
+  .dice.rolling .slot:nth-child(4) .die { animation-delay: 0.045s; }
 
   @keyframes land {
-    0%   { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(0.95); }
-    45%  { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(1.06); }
-    75%  { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(0.985); }
-    100% { transform: rotate(var(--tilt)) translateY(var(--dy)) scale(1); }
+    0%   { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(0.95); }
+    45%  { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(1.06); }
+    75%  { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(0.985); }
+    100% { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(1); }
   }
   .slot.landed .die { animation: land 0.4s cubic-bezier(0.34, 1.4, 0.5, 1) both; }
 
@@ -325,15 +371,16 @@
     display: flex;
     align-items: baseline;
     justify-content: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 6px 11px;
     font-family: var(--serif-num);
     font-size: clamp(15px, 2.2vw, 19px);
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     color: var(--gold);
     min-height: 26px;
   }
   .equation .op { opacity: 0.55; font-size: 0.9em; }
-  .equation .num { display: inline-block; min-width: 0.9em; text-align: center; }
+  .equation .num { display: inline-block; min-width: 0.85em; text-align: center; }
 
   .rule {
     position: relative;
@@ -389,7 +436,7 @@
   }
   .total-wrap.pop { animation: pop 0.45s cubic-bezier(0.2, 1.35, 0.4, 1) both; }
 
-  /* 朱砂印章：只有掷出对子才盖下 */
+  /* 朱砂印章：对子盖「对子」，全同盖「豹子」 */
   .seal {
     position: absolute;
     left: calc(100% + 14px);
@@ -404,7 +451,7 @@
     color: #ec6a56;
     font-family: var(--serif-cn);
     font-weight: 700;
-    font-size: clamp(15px, 2.6vw, 19px);
+    font-size: clamp(14px, 2.4vw, 18px);
     line-height: 1.02;
     writing-mode: vertical-rl;
     text-orientation: upright;
@@ -507,9 +554,10 @@
   }
   .hint {
     font-size: 12px;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     color: rgba(244, 236, 216, 0.42);
     text-align: center;
+    line-height: 1.6;
   }
 
   /* ───────── 战绩栏 ───────── */
@@ -615,12 +663,12 @@
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: none; }
   }
-  .topbar   { animation: rise 0.7s 0.05s ease both; }
-  .overture { animation: rise 0.7s 0.14s ease both; }
-  .dice     { animation: rise 0.8s 0.2s ease both; }
-  .verdict  { animation: rise 0.8s 0.3s ease both; }
-  .controls { animation: rise 0.8s 0.4s ease both; }
-  .ledger   { animation: rise 0.8s 0.5s ease both; }
+  .topbar       { animation: rise 0.7s 0.05s ease both; }
+  .count-picker { animation: rise 0.7s 0.14s ease both; }
+  .dice         { animation: rise 0.8s 0.2s ease both; }
+  .verdict      { animation: rise 0.8s 0.3s ease both; }
+  .controls     { animation: rise 0.8s 0.4s ease both; }
+  .ledger       { animation: rise 0.8s 0.5s ease both; }
 
   @media (max-width: 560px) {
     .roll-btn .key { display: none; }
@@ -629,14 +677,19 @@
   }
   @media (max-width: 360px) {
     .seal { left: calc(100% + 8px); }
+    .cp-label { letter-spacing: 0.12em; }
+    .seg-btn { width: 36px; }
   }
-  /* 矮屏（常见 768p 笔记本去掉浏览器栏后）收紧节奏，一屏放下整张牌桌 */
-  @media (max-height: 760px) {
-    :root { --die: clamp(96px, 22vw, 148px); --gap: 14px; }
-    .page { padding-top: 18px; padding-bottom: 14px; }
-    .stage { gap: 11px; }
-    .overture { font-size: 11px; }
+
+  /* 矮屏（常见笔记本去掉浏览器栏后）收紧节奏，一屏放下整张牌桌 */
+  @media (min-width: 600px) and (max-height: 900px) {
+    :root { --gap: 14px; }
+    .page { padding-top: 16px; padding-bottom: 12px; }
+    .stage { gap: 9px; }
     .dice { padding: 8px 10px 16px; }
+    .cp-label { font-size: 11px; }
+    .segmented { padding: 3px; }
+    .seg-btn { width: 36px; height: 28px; font-size: 16px; }
     .rule { margin: 6px auto; }
     .total { font-size: clamp(60px, 13vw, 96px); }
     .note { margin-top: 6px; }
@@ -645,7 +698,6 @@
     .ledger { padding-top: 10px; gap: 8px; }
   }
   @media (max-height: 640px) {
-    .overture { display: none; }
     :root { --gap: 10px; }
   }
 
@@ -688,30 +740,33 @@
     </header>
 
     <main class="stage">
-      <p class="overture">两颗骰子 · 一把好运</p>
-
-      <div class="dice" id="dice" role="group" aria-label="两颗骰子，点击即可重掷" tabindex="0">
-        <div class="slot" id="slotA"><div class="die" id="dieA" role="img" aria-label="骰子 1 点"><div class="pips"></div></div></div>
-        <div class="slot" id="slotB"><div class="die" id="dieB" role="img" aria-label="骰子 1 点"><div class="pips"></div></div></div>
+      <div class="count-picker">
+        <span class="cp-label" id="cpLabel">骰子数</span>
+        <div class="segmented" role="group" aria-labelledby="cpLabel">
+          <button class="seg-btn" type="button" data-n="1" aria-pressed="false" aria-label="1 颗骰子" title="1 颗骰子（快捷键 1）">1</button>
+          <button class="seg-btn" type="button" data-n="2" aria-pressed="true" aria-label="2 颗骰子" title="2 颗骰子（快捷键 2）">2</button>
+          <button class="seg-btn" type="button" data-n="3" aria-pressed="false" aria-label="3 颗骰子" title="3 颗骰子（快捷键 3）">3</button>
+          <button class="seg-btn" type="button" data-n="4" aria-pressed="false" aria-label="4 颗骰子" title="4 颗骰子（快捷键 4）">4</button>
+        </div>
       </div>
 
+      <div class="dice" id="dice" role="group" aria-label="两颗骰子，点击即可重掷" tabindex="0" data-count="2"></div>
+
       <section class="verdict" aria-label="本次结果">
-        <div class="equation" aria-hidden="true">
-          <span class="num" id="eqA">–</span><span class="op">+</span><span class="num" id="eqB">–</span>
-        </div>
+        <div class="equation" id="equation" aria-hidden="true"></div>
         <div class="rule" aria-hidden="true"></div>
         <div class="total-wrap" id="totalWrap">
           <span class="total" id="total">–</span><span class="unit">点</span>
           <span class="seal" id="seal" aria-hidden="true">对子</span>
         </div>
-        <p class="note" id="note">按下按钮，掷出你的手气。</p>
+        <p class="note" id="note">选好骰子数，掷出你的手气。</p>
       </section>
 
       <div class="controls">
         <button class="roll-btn" id="rollBtn" type="button">
           <span>掷骰子</span><span class="key" aria-hidden="true">SPACE</span>
         </button>
-        <p class="hint">点击骰子 或 按空格键 也能掷</p>
+        <p class="hint">空格 / R 也能掷 · 数字键 1–4 切换颗数</p>
       </div>
     </main>
 
@@ -721,7 +776,7 @@
         <div class="history" id="history"><span class="history-empty">还没掷过，试试手气。</span></div>
       </div>
       <div class="stats-row">
-        <span>已掷 <b id="count">0</b> 把 · 对子 <b id="doubles">0</b> 次</span>
+        <span>已掷 <b id="count">0</b> 把 · 有对子 <b id="doubles">0</b> 次</span>
         <button class="linklike" id="resetBtn" type="button">清零</button>
       </div>
     </footer>
@@ -738,8 +793,9 @@
   "use strict";
 
   var STORE_KEY = "two-dice-v1";
-  var ROLL_MS = 780;
-  var HISTORY_MAX = 8;
+  var ROLL_MS = 800;
+  var HISTORY_MAX = 6;
+  var MAX_DICE = 4;
   var PIPS = {
     1: [[2, 2]],
     2: [[1, 1], [3, 3]],
@@ -751,34 +807,48 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var diceEl = $("dice");
-  var dieA = $("dieA"), dieB = $("dieB");
-  var slotA = $("slotA"), slotB = $("slotB");
-  var eqA = $("eqA"), eqB = $("eqB");
+  var equationEl = $("equation");
   var totalEl = $("total"), totalWrap = $("totalWrap");
   var noteEl = $("note"), sealEl = $("seal");
   var rollBtn = $("rollBtn"), soundBtn = $("soundBtn"), resetBtn = $("resetBtn");
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll(".seg-btn"));
   var historyEl = $("history"), countEl = $("count"), doublesEl = $("doubles");
   var liveEl = $("live");
 
-  /* ── 状态：最近 8 把 + 统计 + 音效开关，存在本机 ── */
+  var dice = []; // [{ slot, die }]
+
+  /* ── 状态：骰子颗数 + 最近 6 把 + 统计 + 音效开关，存在本机 ── */
+  function validVals(vals) {
+    return Array.isArray(vals) && vals.length >= 1 && vals.length <= MAX_DICE && vals.every(function (v) {
+      return typeof v === "number" && v >= 1 && v <= 6 && Math.floor(v) === v;
+    });
+  }
+
   function loadState() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         var s = JSON.parse(raw);
         if (s && Array.isArray(s.history)) {
+          var hist = s.history.map(function (h) {
+            if (h && validVals(h.vals)) return { vals: h.vals.slice() };
+            if (h && validVals([h.a, h.b])) return { vals: [h.a, h.b] }; // 旧版双骰记录
+            return null;
+          }).filter(Boolean).slice(0, HISTORY_MAX);
+          var n = parseInt(s.n, 10);
+          if (!(n >= 1 && n <= MAX_DICE)) n = hist.length ? hist[0].vals.length : 2;
+          if (hist.length) n = hist[0].vals.length; // 以上一把实际骰子数为准
           return {
             count: Math.max(0, parseInt(s.count, 10) || 0),
             doubles: Math.max(0, parseInt(s.doubles, 10) || 0),
-            history: s.history.slice(0, HISTORY_MAX).filter(function (h) {
-              return h && h.a >= 1 && h.a <= 6 && h.b >= 1 && h.b <= 6;
-            }).map(function (h) { return { a: h.a | 0, b: h.b | 0 }; }),
-            sound: s.sound !== false
+            history: hist,
+            sound: s.sound !== false,
+            n: n
           };
         }
       }
     } catch (e) { /* 无痕模式等场景忽略 */ }
-    return { count: 0, doubles: 0, history: [], sound: true };
+    return { count: 0, doubles: 0, history: [], sound: true, n: 2 };
   }
   function saveState() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -798,7 +868,33 @@
     return 1 + Math.floor(Math.random() * 6);
   }
 
-  /* ── 画面 ── */
+  /* ── 画面：按颗数重建骰子，各自带一点自然倾角 ── */
+  var TILTS = { 1: [-4], 2: [-7, 5], 3: [-6, 3, -4], 4: [-5, 3, -3, 5] };
+  var DYS   = { 1: [0], 2: [-2, 4], 3: [-1, 4, -2], 4: [-2, 4, -1, 3] };
+
+  function buildDice(n) {
+    diceEl.textContent = "";
+    diceEl.dataset.count = String(n);
+    diceEl.setAttribute("aria-label", n + " 颗骰子，点击即可重掷");
+    dice = [];
+    for (var i = 0; i < n; i++) {
+      var slot = document.createElement("div");
+      slot.className = "slot";
+      var die = document.createElement("div");
+      die.className = "die";
+      die.setAttribute("role", "img");
+      die.style.setProperty("--tilt", TILTS[n][i] + "deg");
+      die.style.setProperty("--dy", DYS[n][i] + "px");
+      var pips = document.createElement("div");
+      pips.className = "pips";
+      die.appendChild(pips);
+      slot.appendChild(die);
+      diceEl.appendChild(slot);
+      dice.push({ slot: slot, die: die });
+      renderFace(die, 1);
+    }
+  }
+
   function renderFace(die, value) {
     die.dataset.value = String(value);
     die.setAttribute("aria-label", "骰子 " + value + " 点");
@@ -814,24 +910,68 @@
     });
   }
 
-  function noteFor(a, b) {
-    if (a === b) {
-      if (a === 6) return '<span class="tag red">对子</span>双六，满堂红！';
-      if (a === 1) return '<span class="tag red">对子</span>双一，否极泰来。';
-      return '<span class="tag red">对子</span>双 ' + a + '，好兆头。';
-    }
-    return (a + b >= 11)
-      ? '<span class="tag">大</span>势头正旺。'
-      : '<span class="tag">小</span>稳中求胜。';
+  /* ── 判定：对子（任意两颗同点）、豹子（全部同点）、两对、三同号、大/小/平 ── */
+  function analyze(vals) {
+    var n = vals.length, total = 0, freq = {};
+    vals.forEach(function (v) { total += v; freq[v] = (freq[v] || 0) + 1; });
+    var groups = Object.keys(freq).map(function (k) { return { v: +k, c: freq[k] }; })
+      .filter(function (g) { return g.c >= 2; })
+      .sort(function (a, b) { return b.c - a.c || b.v - a.v; });
+    var maxSame = groups.length ? groups[0].c : 1;
+    var pairs = groups.length;
+    var allSame = n >= 2 && maxSame === n;
+    var hasPair = groups.length > 0;
+    var kind;
+    if (allSame) kind = (n === 2) ? "pair" : "leopard";
+    else if (maxSame === 3) kind = "triple";
+    else if (pairs >= 2) kind = "twopairs";
+    else if (hasPair) kind = "pair";
+    else kind = (total * 2 > 7 * n) ? "big" : (total * 2 < 7 * n ? "small" : "even");
+    return { n: n, total: total, hasPair: hasPair, allSame: allSame, kind: kind, groups: groups };
   }
 
-  function paintVerdict(a, b, opts) {
-    var total = a + b;
-    var isDouble = (a === b);
-    eqA.textContent = String(a);
-    eqB.textContent = String(b);
-    totalEl.textContent = String(total);
-    noteEl.innerHTML = noteFor(a, b);
+  function noteFor(vals, info) {
+    var g = info.groups, v;
+    switch (info.kind) {
+      case "pair":
+        v = g[0].v;
+        if (info.n === 2) {
+          if (v === 6) return '<span class="tag red">对子</span>双六，满堂红！';
+          if (v === 1) return '<span class="tag red">对子</span>双一，否极泰来。';
+          return '<span class="tag red">对子</span>双 ' + v + '，好兆头。';
+        }
+        return '<span class="tag red">对子</span>' + v + ' 点成双，好兆头。';
+      case "leopard":
+        v = g[0].v;
+        return '<span class="tag red">豹子</span>' + info.n + ' 颗全是 ' + v + (v === 6 ? '，满堂红！' : '！');
+      case "triple":
+        return '<span class="tag red">三同号</span>三个 ' + g[0].v + '，就差一颗。';
+      case "twopairs":
+        var sorted = g.slice().sort(function (a, b) { return a.v - b.v; });
+        return '<span class="tag red">两对</span>' + sorted[0].v + ' 和 ' + sorted[1].v + '，齐整。';
+      case "big": return '<span class="tag">大</span>势头正旺。';
+      case "small": return '<span class="tag">小</span>稳中求胜。';
+      default: return '<span class="tag">平</span>不偏不倚。';
+    }
+  }
+
+  function paintVerdict(vals, opts) {
+    var info = analyze(vals);
+    equationEl.textContent = "";
+    vals.forEach(function (v, i) {
+      if (i > 0) {
+        var op = document.createElement("span");
+        op.className = "op";
+        op.textContent = "+";
+        equationEl.appendChild(op);
+      }
+      var num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(v);
+      equationEl.appendChild(num);
+    });
+    totalEl.textContent = String(info.total);
+    noteEl.innerHTML = noteFor(vals, info);
 
     if (opts.pop) {
       totalWrap.classList.remove("pop");
@@ -839,10 +979,18 @@
       totalWrap.classList.add("pop");
     }
     sealEl.classList.remove("show");
-    if (isDouble) {
+    if (info.hasPair) {
+      sealEl.textContent = (info.allSame && info.n >= 3) ? "豹子" : "对子";
       void sealEl.offsetWidth;
       sealEl.classList.add("show");
     }
+    return info;
+  }
+
+  function chipText(vals) {
+    if (vals.length === 1) return vals[0] + " 点";
+    var sep = vals.length > 2 ? " · " : " + ";
+    return vals.join(sep) + " = " + analyze(vals).total;
   }
 
   function renderLedger(fresh) {
@@ -854,9 +1002,10 @@
       historyEl.appendChild(empty);
     } else {
       state.history.forEach(function (h, i) {
+        var info = analyze(h.vals);
         var chip = document.createElement("span");
-        chip.className = "chip" + (h.a === h.b ? " double" : "") + (fresh && i === 0 ? " new" : "");
-        chip.textContent = h.a + " + " + h.b + " = " + (h.a + h.b);
+        chip.className = "chip" + (info.hasPair ? " double" : "") + (fresh && i === 0 ? " new" : "");
+        chip.textContent = chipText(h.vals);
         historyEl.appendChild(chip);
       });
     }
@@ -899,70 +1048,90 @@
     soundBtn.setAttribute("aria-label", state.sound ? "掷骰音效：开" : "掷骰音效：关");
   }
 
+  function updateCountUI() {
+    segBtns.forEach(function (b) {
+      b.setAttribute("aria-pressed", (+b.dataset.n === state.n) ? "true" : "false");
+    });
+  }
+
   /* ── 掷骰流程 ── */
   var rolling = false;
   var flipTimer = null;
   var landTimer = null;
 
-  function roll() {
-    if (rolling) return;
-    rolling = true;
-    rollBtn.disabled = true;
+  function setControlsDisabled(flag) {
+    rollBtn.disabled = flag;
+    segBtns.forEach(function (b) { b.disabled = flag; });
+  }
 
-    var a = rollDie();
-    var b = rollDie();
+  function roll() {
+    if (rolling || !dice.length) return;
+    rolling = true;
+    setControlsDisabled(true);
+
+    var n = dice.length;
+    var vals = [];
+    for (var i = 0; i < n; i++) vals.push(rollDie());
 
     sealEl.classList.remove("show");
     totalWrap.classList.remove("pop");
-    slotA.classList.remove("landed");
-    slotB.classList.remove("landed");
+    dice.forEach(function (d) { d.slot.classList.remove("landed"); });
     noteEl.textContent = "骰子落定中……";
 
     diceEl.classList.add("rolling");
     flipTimer = window.setInterval(function () {
-      renderFace(dieA, rollDie());
-      renderFace(dieB, rollDie());
+      dice.forEach(function (d) { renderFace(d.die, rollDie()); });
       clack(0.85 + Math.random() * 0.5, 0.03);
     }, 58);
 
     landTimer = window.setTimeout(function () {
       window.clearInterval(flipTimer);
       diceEl.classList.remove("rolling");
-      renderFace(dieA, a);
-      renderFace(dieB, b);
+      vals.forEach(function (v, idx) { renderFace(dice[idx].die, v); });
+      dice.forEach(function (d) {
+        void d.slot.offsetWidth;
+        d.slot.classList.add("landed");
+      });
 
-      void slotA.offsetWidth;
-      slotA.classList.add("landed");
-      void slotB.offsetWidth;
-      slotB.classList.add("landed");
+      var info = paintVerdict(vals, { pop: true });
 
-      paintVerdict(a, b, { pop: true });
-
-      var isDouble = (a === b);
       state.count += 1;
-      if (isDouble) state.doubles += 1;
-      state.history.unshift({ a: a, b: b });
+      if (info.hasPair) state.doubles += 1;
+      state.history.unshift({ vals: vals.slice() });
       if (state.history.length > HISTORY_MAX) state.history.length = HISTORY_MAX;
       saveState();
       renderLedger(true);
 
-      liveEl.textContent = "掷出 " + a + " 和 " + b + "，合计 " + (a + b) + " 点" + (isDouble ? "，对子" : "") + "。";
+      liveEl.textContent = "掷出 " + vals.join("、") + "，合计 " + info.total + " 点" +
+        (info.allSame && n >= 3 ? "，豹子" : (info.hasPair ? "，有对子" : "")) + "。";
 
       clack(0.55, 0.1);
       clack(0.42, 0.07, 0.07);
 
       rolling = false;
-      rollBtn.disabled = false;
+      setControlsDisabled(false);
     }, ROLL_MS + 40);
   }
 
-  /* ── 事件 ── */
-  function onRoll() { roll(); }
+  /* ── 切换骰子颗数：重建骰子并立即掷一把 ── */
+  function setCount(n) {
+    if (rolling || n < 1 || n > MAX_DICE || n === state.n) return;
+    state.n = n;
+    saveState();
+    updateCountUI();
+    buildDice(n);
+    roll();
+  }
 
-  rollBtn.addEventListener("click", onRoll);
-  diceEl.addEventListener("click", onRoll);
+  /* ── 事件 ── */
+  rollBtn.addEventListener("click", function () { roll(); });
+  diceEl.addEventListener("click", function () { roll(); });
   diceEl.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); roll(); }
+  });
+
+  segBtns.forEach(function (b) {
+    b.addEventListener("click", function () { setCount(+b.dataset.n); });
   });
 
   document.addEventListener("keydown", function (e) {
@@ -974,6 +1143,8 @@
       roll();
     } else if (e.key === "r" || e.key === "R") {
       roll();
+    } else if (e.key >= "1" && e.key <= "4") {
+      setCount(+e.key);
     }
   });
 
@@ -997,15 +1168,14 @@
   /* ── 启动：有存档就恢复上一把，首次打开自动掷一把 ── */
   function boot() {
     updateSoundUI();
+    buildDice(state.n);
+    updateCountUI();
     var last = state.history[0];
     if (last) {
-      renderFace(dieA, last.a);
-      renderFace(dieB, last.b);
-      paintVerdict(last.a, last.b, { pop: false });
+      last.vals.forEach(function (v, idx) { renderFace(dice[idx].die, v); });
+      paintVerdict(last.vals, { pop: false });
       renderLedger(false);
     } else {
-      renderFace(dieA, 1);
-      renderFace(dieB, 1);
       renderLedger(false);
       window.setTimeout(roll, 520);
     }
