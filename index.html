@@ -945,8 +945,10 @@
   var HISTORY_MAX = 6;
   var MAX_DICE = 4;
   var WHEEL_MAX = 12;
-  /* 25 格：0 一格，1–12 各两格（各格角度相同，每格 1/25 = 4%） */
-  var WHEEL_VALUES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  var WHEEL_SLOTS = 25;
+  /* 0 固定在第 0 格；其余 24 格是 1–12 各两格，每次转前用 Fisher–Yates 随机打乱。
+     所有格子圆心角相同、抽格均匀 → 每格 1/25 = 4%，与数字摆在哪一格无关。 */
+  var WHEEL_NONZERO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   var PIPS = {
     1: [[2, 2]],
     2: [[1, 1], [3, 3]],
@@ -1162,20 +1164,30 @@
     return info;
   }
 
-  /* ── 幸运转盘：25 格等分（0 一格、1–12 各两格）──
-     25 格圆心角都是 14.4°，randomIndex(25) 均匀抽一格 → 每一格概率严格 1/25 = 4%；
-     数字 0 出现 1 次（1/25），1–12 各出现 2 次（各 2/25）。 */
+  /* ── 幸运转盘：25 格等分（0 固定一格、1–12 各两格），每格 1/25 = 4% ──
+     - 0 永远在 index 0（初始正对指针）；
+     - 每次转之前把其余 24 格用 Fisher–Yates + randomIndex 真随机重新打乱；
+     - 洗牌只改变数字的位置，不改变格子数量；抽格仍是 randomIndex(25) 均匀抽一格，
+       抽格与洗牌相互独立 → 0 的概率 1/25，1–12 各 2/25，与排列顺序无关。 */
+  function shuffledWheelValues() {
+    var rest = WHEEL_NONZERO.slice();
+    for (var i = rest.length - 1; i > 0; i--) {
+      var j = randomIndex(i + 1);
+      var t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+    }
+    return [0].concat(rest);
+  }
+
   function wheelNoteHTML() {
-    var N = WHEEL_VALUES.length;
+    var N = WHEEL_SLOTS;
     return '<span class="tag">等概率</span>0–12 共 ' + N + ' 格 · 每格 1/' + N + '（' + (100 / N) + '%）';
   }
 
-  function buildWheel() {
-    var values = WHEEL_VALUES;
+  /* 按 wheel.values 的当前排列重绘转盘（只换数字与配色，不改变旋转角度） */
+  function drawWheel() {
+    var values = wheel.values;
     var N = values.length; // 25
-    var seg = 360 / N;     // 14.4°
-    wheel = { values: values, seg: seg, rotation: 0, spinning: false };
-
+    var seg = wheel.seg;   // 14.4°
     var RAD = Math.PI / 180, cx = 200, cy = 200, R = 178;
     var L = 114;
     var fs = 21;
@@ -1216,7 +1228,12 @@
     parts.push('<circle cx="200" cy="200" r="46" fill="#0c241d"/>');
 
     wheelRotor.innerHTML = '<svg class="wheel-svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">' + parts.join("") + '</svg>';
-    placeWheelAt(0); // 初始让指针正对第一格（红色 0）
+  }
+
+  function buildWheel() {
+    wheel = { values: shuffledWheelValues(), seg: 360 / WHEEL_SLOTS, rotation: 0, spinning: false };
+    drawWheel();
+    placeWheelAt(0); // 初始让指针正对第 0 格（固定的红色 0）
   }
 
   /* 让第 idx 格的中心正对顶部指针（静止摆放用） */
@@ -1428,8 +1445,12 @@
     busy = true;
     setControlsDisabled(true);
 
+    // 每次转之前重新打乱 1–12 的 24 格（0 固定在 index 0），与下面的抽格相互独立
+    wheel.values = shuffledWheelValues();
+    drawWheel();
+
     var N = wheel.values.length;
-    var idx = randomIndex(N);            // 均匀抽一格，每格概率严格 1/N
+    var idx = randomIndex(N);            // 均匀抽一格，每格概率严格 1/N，与数字顺序无关
     var value = wheel.values[idx];
     var seg = wheel.seg;
 
