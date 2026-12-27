@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>双骰 · 骰子与转盘</title>
-<meta name="description" content="1–4 颗骰子随便掷，或转 1–12 等概率幸运转盘：每一格机会完全相同。">
+<title>骰子与转盘</title>
+<meta name="description" content="1–4 颗骰子随便掷，或转 0–12 等概率幸运转盘：25 格，每格 1/25（4%）。">
 <meta name="theme-color" content="#0a211a">
-<meta property="og:title" content="双骰 · 骰子与转盘">
-<meta property="og:description" content="1–4 颗骰子随便掷，或转 1–12 等概率幸运转盘：每一格机会完全相同。">
+<meta property="og:title" content="骰子与转盘">
+<meta property="og:description" content="1–4 颗骰子随便掷，或转 0–12 等概率幸运转盘：25 格，每格 1/25（4%）。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='%23f4ecd8'/%3E%3Ccircle cx='21' cy='21' r='6.5' fill='%23c0392b'/%3E%3Ccircle cx='43' cy='43' r='6.5' fill='%231d221f'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -852,8 +852,8 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">骰</span>
         <div>
-          <div class="brand-name">双骰</div>
-          <div class="brand-sub">TWO DICE · 一把好运</div>
+          <div class="brand-name">骰子与转盘</div>
+          <div class="brand-sub">DICE &amp; WHEEL · 一把好运</div>
         </div>
       </div>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="掷骰音效：开" title="音效开关">
@@ -945,7 +945,8 @@
   var HISTORY_MAX = 6;
   var MAX_DICE = 4;
   var WHEEL_MAX = 12;
-  var WHEEL_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  /* 25 格：0 一格，1–12 各两格（各格角度相同，每格 1/25 = 4%） */
+  var WHEEL_VALUES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   var PIPS = {
     1: [[2, 2]],
     2: [[1, 1], [3, 3]],
@@ -979,7 +980,7 @@
     });
   }
   function validWheelEntry(h) {
-    return typeof h.v === "number" && Math.floor(h.v) === h.v && h.v >= 1 && h.v <= WHEEL_MAX;
+    return typeof h.v === "number" && Math.floor(h.v) === h.v && h.v >= 0 && h.v <= WHEEL_MAX;
   }
 
   function loadState() {
@@ -991,7 +992,7 @@
           var hist = s.history.map(function (h) {
             if (!h) return null;
             if (h.k === "wheel") return validWheelEntry(h) ? { k: "wheel", v: h.v } : null;
-            var vals = Array.isArray(h.vals) ? h.vals : [h.a, h.b]; // 旧版 {a,b} 双骰记录
+            var vals = Array.isArray(h.vals) ? h.vals : [h.a, h.b]; // 旧版 {a,b} 记录
             return validVals(vals) ? { k: "dice", vals: vals.slice() } : null;
           }).filter(Boolean).slice(0, HISTORY_MAX);
           var n = parseInt(s.n, 10);
@@ -1161,41 +1162,46 @@
     return info;
   }
 
-  /* ── 幸运转盘：固定 1–12 共 12 格等分 ──
-     12 格圆心角都是 30°，randomIndex(12) 均匀抽一格 → 每个结果概率严格相等（1/12 ≈ 8.3%）。 */
+  /* ── 幸运转盘：25 格等分（0 一格、1–12 各两格）──
+     25 格圆心角都是 14.4°，randomIndex(25) 均匀抽一格 → 每一格概率严格 1/25 = 4%；
+     数字 0 出现 1 次（1/25），1–12 各出现 2 次（各 2/25）。 */
   function wheelNoteHTML() {
-    return '<span class="tag">等概率</span>1–12 共 12 格 · 每格 1/12（8.3%）';
+    var N = WHEEL_VALUES.length;
+    return '<span class="tag">等概率</span>0–12 共 ' + N + ' 格 · 每格 1/' + N + '（' + (100 / N) + '%）';
   }
 
   function buildWheel() {
     var values = WHEEL_VALUES;
-    var N = values.length; // 12
-    var seg = 360 / N;     // 30°
+    var N = values.length; // 25
+    var seg = 360 / N;     // 14.4°
     wheel = { values: values, seg: seg, rotation: 0, spinning: false };
 
     var RAD = Math.PI / 180, cx = 200, cy = 200, R = 178;
-    var L = 110;
-    var fs = 30;
+    var L = 114;
+    var fs = 21;
     var parts = [];
     parts.push('<circle cx="200" cy="200" r="198" fill="#0b231c"/>');
 
-    // 等角度扇形
+    // 等角度扇形：0 朱砂红，奇数象牙白，偶数墨绿
     for (var i = 0; i < N; i++) {
       var a0 = -90 + i * seg, a1 = a0 + seg;
       var x0 = cx + R * Math.cos(a0 * RAD), y0 = cy + R * Math.sin(a0 * RAD);
       var x1 = cx + R * Math.cos(a1 * RAD), y1 = cy + R * Math.sin(a1 * RAD);
-      var even = (i % 2 === 0);
+      var val = values[i];
+      var fill = (val === 0) ? '#a83226' : (val % 2 === 1 ? '#f3ead4' : '#17463a');
       parts.push('<path d="M ' + cx + ' ' + cy + ' L ' + x0.toFixed(2) + ' ' + y0.toFixed(2) +
         ' A ' + R + ' ' + R + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z" fill="' +
-        (even ? '#f3ead4' : '#17463a') + '" stroke="#0c2a21" stroke-opacity=".5" stroke-width="1.2"/>');
+        fill + '" stroke="#0c2a21" stroke-opacity=".5" stroke-width="1"/>');
     }
     // 数字：沿半径方向摆放，停在指针处的那一格数字正好朝上
     for (i = 0; i < N; i++) {
       var mid = (i + 0.5) * seg;
+      var tv = values[i];
+      var ink = (tv === 0) ? '#fff3df' : (tv % 2 === 1 ? '#23352d' : '#f3d58a');
       parts.push('<text x="200" y="' + (cy - L) + '" transform="rotate(' + mid.toFixed(3) + ' 200 200)"' +
         ' text-anchor="middle" dominant-baseline="central" font-family="Palatino Linotype, Palatino, Georgia, serif"' +
-        ' font-weight="700" font-size="' + fs + '" fill="' + ((i % 2 === 0) ? '#23352d' : '#f3d58a') + '">' +
-        values[i] + '</text>');
+        ' font-weight="700" font-size="' + fs + '" fill="' + ink + '">' +
+        tv + '</text>');
     }
     // 描金外圈
     parts.push('<circle cx="200" cy="200" r="186" fill="none" stroke="rgba(243,213,138,.28)" stroke-width="1.4"/>');
@@ -1205,13 +1211,12 @@
     for (var j = 0; j < N; j++) {
       var pa = (-90 + j * seg) * RAD;
       parts.push('<circle cx="' + (cx + 182 * Math.cos(pa)).toFixed(2) + '" cy="' + (cy + 182 * Math.sin(pa)).toFixed(2) +
-        '" r="4" fill="#f3d58a" stroke="#6b4c1b" stroke-width="1.3"/>');
+        '" r="3.8" fill="#f3d58a" stroke="#6b4c1b" stroke-width="1.2"/>');
     }
     parts.push('<circle cx="200" cy="200" r="46" fill="#0c241d"/>');
 
     wheelRotor.innerHTML = '<svg class="wheel-svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">' + parts.join("") + '</svg>';
-    wheelRotor.style.transition = "none";
-    wheelRotor.style.transform = "rotate(0deg)";
+    placeWheelAt(0); // 初始让指针正对第一格（红色 0）
   }
 
   /* 让第 idx 格的中心正对顶部指针（静止摆放用） */
@@ -1468,7 +1473,7 @@
       saveState();
       renderLedger(true);
 
-      liveEl.textContent = "转盘停在 " + value + " 点。1–12 共 12 格，每格概率 8.3%。";
+      liveEl.textContent = "转盘停在 " + value + " 点。共 " + N + " 格等概率，每格 " + (100 / N) + "%。";
 
       clack(0.62, 0.1);
       clack(0.45, 0.07, 0.08);
@@ -1561,8 +1566,8 @@
     var last = state.history[0];
     if (state.mode === "wheel") {
       buildWheel();
-      if (last && last.k === "wheel") {
-        placeWheelAt(last.v - 1);
+      if (last && last.k === "wheel" && wheel.values.indexOf(last.v) >= 0) {
+        placeWheelAt(wheel.values.indexOf(last.v));
         showWheelResult(last.v, { pop: false });
       } else {
         idleWheelDisplay();
