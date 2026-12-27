@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>双骰 · 掷骰子</title>
-<meta name="description" content="一颗到四颗骰子，自由选择。点一下，掷出你的手气。">
+<title>双骰 · 骰子与转盘</title>
+<meta name="description" content="1–4 颗骰子随便掷，或转 1–12 等概率幸运转盘：每一格机会完全相同。">
 <meta name="theme-color" content="#0a211a">
-<meta property="og:title" content="双骰 · 掷骰子">
-<meta property="og:description" content="一颗到四颗骰子，自由选择。点一下，掷出你的手气。">
+<meta property="og:title" content="双骰 · 骰子与转盘">
+<meta property="og:description" content="1–4 颗骰子随便掷，或转 1–12 等概率幸运转盘：每一格机会完全相同。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='%23f4ecd8'/%3E%3Ccircle cx='21' cy='21' r='6.5' fill='%23c0392b'/%3E%3Ccircle cx='43' cy='43' r='6.5' fill='%231d221f'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -19,6 +19,7 @@
     --serif-num: "Palatino Linotype", "Palatino", "Book Antiqua", "Bodoni 72", "Didot", Georgia, "Times New Roman", serif;
     --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
     --die: clamp(92px, min(25vw, 20vh), 168px);
+    --wheel: clamp(208px, min(68vw, 33vh), 316px);
     --gap: clamp(16px, 2.6vh, 26px);
   }
 
@@ -198,13 +199,56 @@
     padding: 4px 0;
   }
 
-  /* 骰子数量选择：1–4 颗 */
+  /* 工具栏：玩法（骰子 / 转盘）+ 骰子数 1–4 */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px clamp(10px, 2.4vw, 22px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(217, 179, 108, 0.3);
+    background: rgba(6, 22, 17, 0.5);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .mode-btn {
+    height: 34px;
+    padding: 0 17px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(244, 236, 216, 0.62);
+    font-family: var(--serif-cn);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+  .mode-btn:hover:not(:disabled) { color: #f3e2b4; background: rgba(217, 179, 108, 0.1); }
+  .mode-btn[aria-pressed="true"] {
+    color: #2b1a06;
+    background: linear-gradient(180deg, #ffe9ae, #e2b565 55%, #c4923f);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  .mode-btn:focus-visible { outline: 2px solid #f3d58a; outline-offset: 2px; }
+  .mode-btn:disabled { cursor: default; opacity: 0.55; }
+  .mode-btn[aria-pressed="true"]:disabled { opacity: 1; }
+
   .count-picker {
     display: flex;
     align-items: center;
     gap: 10px;
-    user-select: none;
-    -webkit-user-select: none;
   }
   .cp-label {
     font-family: var(--serif-cn);
@@ -248,6 +292,7 @@
   .seg-btn:disabled { cursor: default; opacity: 0.55; }
   .seg-btn[aria-pressed="true"]:disabled { opacity: 1; }
 
+  /* ───────── 骰子 ───────── */
   .dice {
     position: relative;
     display: flex;
@@ -360,6 +405,77 @@
     100% { transform: rotate(var(--tilt, 0deg)) translateY(var(--dy, 0px)) scale(1); }
   }
   .slot.landed .die { animation: land 0.4s cubic-bezier(0.34, 1.4, 0.5, 1) both; }
+
+  /* ───────── 幸运转盘 ───────── */
+  .wheel-wrap {
+    position: relative;
+    width: var(--wheel);
+    aspect-ratio: 1;
+    margin: 14px auto 4px;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.5));
+  }
+  .wheel-wrap:focus-visible {
+    outline: 2px solid #f3d58a;
+    outline-offset: 8px;
+  }
+  .wheel-rotor {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    will-change: transform;
+    transform: rotate(0deg);
+  }
+  .wheel-svg { width: 100%; height: 100%; display: block; }
+
+  .wheel-hub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 23%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 35% 30%, #fff0c4 0%, #f0cf86 30%, #c99844 70%, #8f682a 100%);
+    border: 3px solid #0c241d;
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.55),
+      inset 0 2px 3px rgba(255, 255, 255, 0.6),
+      inset 0 -4px 8px rgba(90, 55, 10, 0.5),
+      0 0 0 1.5px rgba(243, 213, 138, 0.6);
+    color: #2b1a06;
+    font-family: var(--serif-cn);
+    font-weight: 700;
+    font-size: calc(var(--wheel) * 0.085);
+    line-height: 1;
+    z-index: 2;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .wheel-pointer {
+    position: absolute;
+    top: calc(var(--wheel) * -0.055);
+    left: 50%;
+    width: calc(var(--wheel) * 0.13);
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5));
+  }
+  .wheel-pointer svg { width: 100%; height: auto; display: block; }
+
+  /* 模式切换：用 CSS 显隐对应工具，不占布局空间 */
+  .page[data-mode="dice"] .wheel-wrap { display: none; }
+  .page[data-mode="wheel"] .dice { display: none; }
+  .page[data-mode="wheel"] .equation { display: none; }
+  .page[data-mode="wheel"] .count-picker { display: none; }
 
   /* ───────── 点数结果 ───────── */
   .verdict {
@@ -476,7 +592,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     font-family: var(--serif-cn);
     font-size: 14px;
     letter-spacing: 0.08em;
@@ -499,7 +616,7 @@
     background: rgba(192, 57, 43, 0.16);
   }
 
-  /* ───────── 掷骰按钮 ───────── */
+  /* ───────── 主按钮 ───────── */
   .controls {
     display: flex;
     flex-direction: column;
@@ -510,7 +627,9 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 14px;
+    min-width: 208px;
     padding: 15px 32px 17px;
     border: none;
     border-radius: 16px;
@@ -606,6 +725,11 @@
     color: #ffb4a3;
     background: rgba(192, 57, 43, 0.14);
   }
+  .chip.wheel {
+    border-color: rgba(217, 179, 108, 0.55);
+    color: #f3d58a;
+    background: rgba(217, 179, 108, 0.1);
+  }
   @keyframes chipIn {
     from { opacity: 0; transform: translateY(-6px) scale(0.92); }
     to   { opacity: 1; transform: none; }
@@ -663,22 +787,26 @@
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: none; }
   }
-  .topbar       { animation: rise 0.7s 0.05s ease both; }
-  .count-picker { animation: rise 0.7s 0.14s ease both; }
-  .dice         { animation: rise 0.8s 0.2s ease both; }
-  .verdict      { animation: rise 0.8s 0.3s ease both; }
-  .controls     { animation: rise 0.8s 0.4s ease both; }
-  .ledger       { animation: rise 0.8s 0.5s ease both; }
+  .topbar     { animation: rise 0.7s 0.05s ease both; }
+  .toolbar    { animation: rise 0.7s 0.14s ease both; }
+  .dice       { animation: rise 0.8s 0.2s ease both; }
+  .wheel-wrap { animation: rise 0.8s 0.2s ease both; }
+  .verdict    { animation: rise 0.8s 0.3s ease both; }
+  .controls   { animation: rise 0.8s 0.4s ease both; }
+  .ledger     { animation: rise 0.8s 0.5s ease both; }
 
   @media (max-width: 560px) {
     .roll-btn .key { display: none; }
     .roll-btn { padding: 15px 36px 17px; }
     .brand-sub { letter-spacing: 0.16em; }
+    .mode-btn { padding: 0 14px; }
+    .count-picker { gap: 8px; }
   }
   @media (max-width: 360px) {
     .seal { left: calc(100% + 8px); }
-    .cp-label { letter-spacing: 0.12em; }
+    .cp-label { letter-spacing: 0.1em; }
     .seg-btn { width: 36px; }
+    .mode-btn { padding: 0 12px; font-size: 13px; }
   }
 
   /* 矮屏（常见笔记本去掉浏览器栏后）收紧节奏，一屏放下整张牌桌 */
@@ -688,8 +816,10 @@
     .stage { gap: 9px; }
     .dice { padding: 8px 10px 16px; }
     .cp-label { font-size: 11px; }
-    .segmented { padding: 3px; }
+    .segmented, .mode-tabs { padding: 3px; }
     .seg-btn { width: 36px; height: 28px; font-size: 16px; }
+    .mode-btn { height: 28px; padding: 0 15px; font-size: 13px; }
+    .wheel-wrap { margin: 12px auto 2px; }
     .rule { margin: 6px auto; }
     .total { font-size: clamp(60px, 13vw, 96px); }
     .note { margin-top: 6px; }
@@ -717,7 +847,7 @@
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
   </div>
 
-  <div class="page">
+  <div class="page" id="page" data-mode="dice">
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">骰</span>
@@ -740,17 +870,34 @@
     </header>
 
     <main class="stage">
-      <div class="count-picker">
-        <span class="cp-label" id="cpLabel">骰子数</span>
-        <div class="segmented" role="group" aria-labelledby="cpLabel">
-          <button class="seg-btn" type="button" data-n="1" aria-pressed="false" aria-label="1 颗骰子" title="1 颗骰子（快捷键 1）">1</button>
-          <button class="seg-btn" type="button" data-n="2" aria-pressed="true" aria-label="2 颗骰子" title="2 颗骰子（快捷键 2）">2</button>
-          <button class="seg-btn" type="button" data-n="3" aria-pressed="false" aria-label="3 颗骰子" title="3 颗骰子（快捷键 3）">3</button>
-          <button class="seg-btn" type="button" data-n="4" aria-pressed="false" aria-label="4 颗骰子" title="4 颗骰子（快捷键 4）">4</button>
+      <div class="toolbar">
+        <div class="mode-tabs" role="group" aria-label="选择玩法">
+          <button class="mode-btn" type="button" data-mode="dice" aria-pressed="true">骰子</button>
+          <button class="mode-btn" type="button" data-mode="wheel" aria-pressed="false">转盘</button>
+        </div>
+        <div class="count-picker">
+          <span class="cp-label" id="cpLabel">骰子数</span>
+          <div class="segmented" role="group" aria-labelledby="cpLabel">
+            <button class="seg-btn" type="button" data-n="1" aria-pressed="false" aria-label="1 颗骰子" title="1 颗骰子（快捷键 1）">1</button>
+            <button class="seg-btn" type="button" data-n="2" aria-pressed="true" aria-label="2 颗骰子" title="2 颗骰子（快捷键 2）">2</button>
+            <button class="seg-btn" type="button" data-n="3" aria-pressed="false" aria-label="3 颗骰子" title="3 颗骰子（快捷键 3）">3</button>
+            <button class="seg-btn" type="button" data-n="4" aria-pressed="false" aria-label="4 颗骰子" title="4 颗骰子（快捷键 4）">4</button>
+          </div>
         </div>
       </div>
 
       <div class="dice" id="dice" role="group" aria-label="两颗骰子，点击即可重掷" tabindex="0" data-count="2"></div>
+
+      <div class="wheel-wrap" id="wheelWrap" role="button" tabindex="0" aria-label="幸运转盘，点击转动">
+        <div class="wheel-rotor" id="wheelRotor"></div>
+        <div class="wheel-hub" aria-hidden="true">转</div>
+        <div class="wheel-pointer" aria-hidden="true">
+          <svg viewBox="0 0 40 56" aria-hidden="true" focusable="false">
+            <path d="M20 54 L5 19 A16 16 0 1 1 35 19 Z" fill="#f3d58a" stroke="#6e4b1c" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="20" cy="19" r="5" fill="#6e4b1c"/>
+          </svg>
+        </div>
+      </div>
 
       <section class="verdict" aria-label="本次结果">
         <div class="equation" id="equation" aria-hidden="true"></div>
@@ -764,19 +911,19 @@
 
       <div class="controls">
         <button class="roll-btn" id="rollBtn" type="button">
-          <span>掷骰子</span><span class="key" aria-hidden="true">SPACE</span>
+          <span id="rollBtnLabel">掷骰子</span><span class="key" aria-hidden="true">SPACE</span>
         </button>
-        <p class="hint">空格 / R 也能掷 · 数字键 1–4 切换颗数</p>
+        <p class="hint" id="hint">空格 / R 触发 · 数字键 1–4 切换骰子数</p>
       </div>
     </main>
 
     <footer class="ledger">
       <div class="history-row">
         <span class="history-label">最近</span>
-        <div class="history" id="history"><span class="history-empty">还没掷过，试试手气。</span></div>
+        <div class="history" id="history"><span class="history-empty">还没玩过，试试手气。</span></div>
       </div>
       <div class="stats-row">
-        <span>已掷 <b id="count">0</b> 把 · 有对子 <b id="doubles">0</b> 次</span>
+        <span>已玩 <b id="count">0</b> 把 · 对子 <b id="doubles">0</b> 次</span>
         <button class="linklike" id="resetBtn" type="button">清零</button>
       </div>
     </footer>
@@ -794,8 +941,11 @@
 
   var STORE_KEY = "two-dice-v1";
   var ROLL_MS = 800;
+  var WHEEL_MS = 4200;
   var HISTORY_MAX = 6;
   var MAX_DICE = 4;
+  var WHEEL_MAX = 12;
+  var WHEEL_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   var PIPS = {
     1: [[2, 2]],
     2: [[1, 1], [3, 3]],
@@ -806,22 +956,30 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
+  var pageEl = $("page");
   var diceEl = $("dice");
+  var wheelWrap = $("wheelWrap"), wheelRotor = $("wheelRotor");
   var equationEl = $("equation");
   var totalEl = $("total"), totalWrap = $("totalWrap");
   var noteEl = $("note"), sealEl = $("seal");
-  var rollBtn = $("rollBtn"), soundBtn = $("soundBtn"), resetBtn = $("resetBtn");
+  var rollBtn = $("rollBtn"), rollBtnLabel = $("rollBtnLabel"), hintEl = $("hint");
+  var soundBtn = $("soundBtn"), resetBtn = $("resetBtn");
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll(".mode-btn"));
   var segBtns = Array.prototype.slice.call(document.querySelectorAll(".seg-btn"));
   var historyEl = $("history"), countEl = $("count"), doublesEl = $("doubles");
   var liveEl = $("live");
 
-  var dice = []; // [{ slot, die }]
+  var dice = [];      // 骰子模式：[{ slot, die }]
+  var wheel = null;   // 转盘模式：{ n, values, seg, rotation, spinning }
 
-  /* ── 状态：骰子颗数 + 最近 6 把 + 统计 + 音效开关，存在本机 ── */
+  /* ── 状态：玩法 + 骰子颗数 + 最近 6 条记录 + 统计 + 音效开关，存在本机 ── */
   function validVals(vals) {
     return Array.isArray(vals) && vals.length >= 1 && vals.length <= MAX_DICE && vals.every(function (v) {
       return typeof v === "number" && v >= 1 && v <= 6 && Math.floor(v) === v;
     });
+  }
+  function validWheelEntry(h) {
+    return typeof h.v === "number" && Math.floor(h.v) === h.v && h.v >= 1 && h.v <= WHEEL_MAX;
   }
 
   function loadState() {
@@ -831,31 +989,34 @@
         var s = JSON.parse(raw);
         if (s && Array.isArray(s.history)) {
           var hist = s.history.map(function (h) {
-            if (h && validVals(h.vals)) return { vals: h.vals.slice() };
-            if (h && validVals([h.a, h.b])) return { vals: [h.a, h.b] }; // 旧版双骰记录
-            return null;
+            if (!h) return null;
+            if (h.k === "wheel") return validWheelEntry(h) ? { k: "wheel", v: h.v } : null;
+            var vals = Array.isArray(h.vals) ? h.vals : [h.a, h.b]; // 旧版 {a,b} 双骰记录
+            return validVals(vals) ? { k: "dice", vals: vals.slice() } : null;
           }).filter(Boolean).slice(0, HISTORY_MAX);
           var n = parseInt(s.n, 10);
-          if (!(n >= 1 && n <= MAX_DICE)) n = hist.length ? hist[0].vals.length : 2;
-          if (hist.length) n = hist[0].vals.length; // 以上一把实际骰子数为准
+          if (!(n >= 1 && n <= MAX_DICE)) {
+            n = (hist.length && hist[0].k === "dice") ? hist[0].vals.length : 2;
+          }
           return {
             count: Math.max(0, parseInt(s.count, 10) || 0),
             doubles: Math.max(0, parseInt(s.doubles, 10) || 0),
             history: hist,
             sound: s.sound !== false,
-            n: n
+            n: n,
+            mode: s.mode === "wheel" ? "wheel" : "dice"
           };
         }
       }
     } catch (e) { /* 无痕模式等场景忽略 */ }
-    return { count: 0, doubles: 0, history: [], sound: true, n: 2 };
+    return { count: 0, doubles: 0, history: [], sound: true, n: 2, mode: "dice" };
   }
   function saveState() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   var state = loadState();
 
-  /* ── 真随机：crypto 拒绝采样，1–6 完全等概率 ── */
+  /* ── 真随机：crypto 拒绝采样 ── */
   function rollDie() {
     var c = window.crypto || window.msCrypto;
     if (c && c.getRandomValues) {
@@ -867,8 +1028,21 @@
     }
     return 1 + Math.floor(Math.random() * 6);
   }
+  /* 0..n-1 均匀整数，拒绝采样保证无偏 */
+  function randomIndex(n) {
+    var c = window.crypto || window.msCrypto;
+    if (c && c.getRandomValues) {
+      var buf = new Uint32Array(1);
+      var limit = Math.floor(4294967296 / n) * n;
+      for (var i = 0; i < 64; i++) {
+        c.getRandomValues(buf);
+        if (buf[0] < limit) return buf[0] % n;
+      }
+    }
+    return Math.floor(Math.random() * n);
+  }
 
-  /* ── 画面：按颗数重建骰子，各自带一点自然倾角 ── */
+  /* ── 骰子画面：按颗数重建，各自带一点自然倾角 ── */
   var TILTS = { 1: [-4], 2: [-7, 5], 3: [-6, 3, -4], 4: [-5, 3, -3, 5] };
   var DYS   = { 1: [0], 2: [-2, 4], 3: [-1, 4, -2], 4: [-2, 4, -1, 3] };
 
@@ -987,6 +1161,108 @@
     return info;
   }
 
+  /* ── 幸运转盘：固定 1–12 共 12 格等分 ──
+     12 格圆心角都是 30°，randomIndex(12) 均匀抽一格 → 每个结果概率严格相等（1/12 ≈ 8.3%）。 */
+  function wheelNoteHTML() {
+    return '<span class="tag">等概率</span>1–12 共 12 格 · 每格 1/12（8.3%）';
+  }
+
+  function buildWheel() {
+    var values = WHEEL_VALUES;
+    var N = values.length; // 12
+    var seg = 360 / N;     // 30°
+    wheel = { values: values, seg: seg, rotation: 0, spinning: false };
+
+    var RAD = Math.PI / 180, cx = 200, cy = 200, R = 178;
+    var L = 110;
+    var fs = 30;
+    var parts = [];
+    parts.push('<circle cx="200" cy="200" r="198" fill="#0b231c"/>');
+
+    // 等角度扇形
+    for (var i = 0; i < N; i++) {
+      var a0 = -90 + i * seg, a1 = a0 + seg;
+      var x0 = cx + R * Math.cos(a0 * RAD), y0 = cy + R * Math.sin(a0 * RAD);
+      var x1 = cx + R * Math.cos(a1 * RAD), y1 = cy + R * Math.sin(a1 * RAD);
+      var even = (i % 2 === 0);
+      parts.push('<path d="M ' + cx + ' ' + cy + ' L ' + x0.toFixed(2) + ' ' + y0.toFixed(2) +
+        ' A ' + R + ' ' + R + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' Z" fill="' +
+        (even ? '#f3ead4' : '#17463a') + '" stroke="#0c2a21" stroke-opacity=".5" stroke-width="1.2"/>');
+    }
+    // 数字：沿半径方向摆放，停在指针处的那一格数字正好朝上
+    for (i = 0; i < N; i++) {
+      var mid = (i + 0.5) * seg;
+      parts.push('<text x="200" y="' + (cy - L) + '" transform="rotate(' + mid.toFixed(3) + ' 200 200)"' +
+        ' text-anchor="middle" dominant-baseline="central" font-family="Palatino Linotype, Palatino, Georgia, serif"' +
+        ' font-weight="700" font-size="' + fs + '" fill="' + ((i % 2 === 0) ? '#23352d' : '#f3d58a') + '">' +
+        values[i] + '</text>');
+    }
+    // 描金外圈
+    parts.push('<circle cx="200" cy="200" r="186" fill="none" stroke="rgba(243,213,138,.28)" stroke-width="1.4"/>');
+    parts.push('<circle cx="200" cy="200" r="192" fill="none" stroke="#c9a45c" stroke-width="7"/>');
+    parts.push('<circle cx="200" cy="200" r="197.5" fill="none" stroke="rgba(243,213,138,.55)" stroke-width="1.5"/>');
+    // 外圈金钉
+    for (var j = 0; j < N; j++) {
+      var pa = (-90 + j * seg) * RAD;
+      parts.push('<circle cx="' + (cx + 182 * Math.cos(pa)).toFixed(2) + '" cy="' + (cy + 182 * Math.sin(pa)).toFixed(2) +
+        '" r="4" fill="#f3d58a" stroke="#6b4c1b" stroke-width="1.3"/>');
+    }
+    parts.push('<circle cx="200" cy="200" r="46" fill="#0c241d"/>');
+
+    wheelRotor.innerHTML = '<svg class="wheel-svg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">' + parts.join("") + '</svg>';
+    wheelRotor.style.transition = "none";
+    wheelRotor.style.transform = "rotate(0deg)";
+  }
+
+  /* 让第 idx 格的中心正对顶部指针（静止摆放用） */
+  function placeWheelAt(idx) {
+    var R = (360 - ((idx + 0.5) * wheel.seg) % 360) % 360;
+    wheel.rotation = R;
+    wheelRotor.style.transition = "none";
+    wheelRotor.style.transform = "rotate(" + R.toFixed(3) + "deg)";
+  }
+
+  function wheelNoteIdle() {
+    return wheelNoteHTML();
+  }
+
+  function showWheelResult(value, opts) {
+    sealEl.classList.remove("show");
+    totalEl.textContent = String(value);
+    noteEl.innerHTML = wheelNoteHTML();
+    if (opts && opts.pop) {
+      totalWrap.classList.remove("pop");
+      void totalWrap.offsetWidth;
+      totalWrap.classList.add("pop");
+    }
+  }
+
+  function idleWheelDisplay() {
+    equationEl.textContent = "";
+    totalEl.textContent = "–";
+    noteEl.innerHTML = wheelNoteIdle();
+    sealEl.classList.remove("show");
+    totalWrap.classList.remove("pop");
+  }
+  function idleDiceDisplay() {
+    equationEl.textContent = "";
+    totalEl.textContent = "–";
+    noteEl.textContent = "选好骰子数，掷出你的手气。";
+    sealEl.classList.remove("show");
+    totalWrap.classList.remove("pop");
+  }
+
+  /* 重建当前玩法的工具并回到待命状态 */
+  function prepareIdle() {
+    if (state.mode === "wheel") {
+      buildWheel();
+      idleWheelDisplay();
+    } else {
+      buildDice(state.n);
+      idleDiceDisplay();
+    }
+  }
+
   function chipText(vals) {
     if (vals.length === 1) return vals[0] + " 点";
     var sep = vals.length > 2 ? " · " : " + ";
@@ -998,14 +1274,20 @@
     if (!state.history.length) {
       var empty = document.createElement("span");
       empty.className = "history-empty";
-      empty.textContent = "还没掷过，试试手气。";
+      empty.textContent = "还没玩过，试试手气。";
       historyEl.appendChild(empty);
     } else {
       state.history.forEach(function (h, i) {
-        var info = analyze(h.vals);
         var chip = document.createElement("span");
-        chip.className = "chip" + (info.hasPair ? " double" : "") + (fresh && i === 0 ? " new" : "");
-        chip.textContent = chipText(h.vals);
+        var isNew = fresh && i === 0;
+        if (h.k === "wheel") {
+          chip.className = "chip wheel" + (isNew ? " new" : "");
+          chip.textContent = "转盘 · " + h.v + " 点";
+        } else {
+          var info = analyze(h.vals);
+          chip.className = "chip" + (info.hasPair ? " double" : "") + (isNew ? " new" : "");
+          chip.textContent = chipText(h.vals);
+        }
         historyEl.appendChild(chip);
       });
     }
@@ -1013,7 +1295,7 @@
     doublesEl.textContent = String(state.doubles);
   }
 
-  /* ── 音效：WebAudio 合成短促的骰子碰撞声，不依赖外部文件 ── */
+  /* ── 音效：WebAudio 合成，不依赖外部文件 ── */
   var audioCtx = null;
   function audible() {
     if (!state.sound) return null;
@@ -1053,20 +1335,29 @@
       b.setAttribute("aria-pressed", (+b.dataset.n === state.n) ? "true" : "false");
     });
   }
+  function updateModeUI() {
+    pageEl.dataset.mode = state.mode;
+    modeBtns.forEach(function (b) {
+      b.setAttribute("aria-pressed", (b.dataset.mode === state.mode) ? "true" : "false");
+    });
+    rollBtnLabel.textContent = state.mode === "wheel" ? "转一下" : "掷骰子";
+    hintEl.textContent = state.mode === "wheel" ? "空格 / R 触发 · 点击转盘也能转" : "空格 / R 触发 · 数字键 1–4 切换骰子数";
+  }
 
-  /* ── 掷骰流程 ── */
-  var rolling = false;
-  var flipTimer = null;
-  var landTimer = null;
+  /* ── 忙状态与控件禁用 ── */
+  var busy = false;
+  var flipTimer = null, landTimer = null, wheelTimer = null, wheelTickTimer = null;
 
   function setControlsDisabled(flag) {
     rollBtn.disabled = flag;
     segBtns.forEach(function (b) { b.disabled = flag; });
+    modeBtns.forEach(function (b) { b.disabled = flag; });
   }
 
+  /* ── 掷骰流程 ── */
   function roll() {
-    if (rolling || !dice.length) return;
-    rolling = true;
+    if (state.mode !== "dice" || busy || !dice.length) return;
+    busy = true;
     setControlsDisabled(true);
 
     var n = dice.length;
@@ -1097,7 +1388,7 @@
 
       state.count += 1;
       if (info.hasPair) state.doubles += 1;
-      state.history.unshift({ vals: vals.slice() });
+      state.history.unshift({ k: "dice", vals: vals.slice() });
       if (state.history.length > HISTORY_MAX) state.history.length = HISTORY_MAX;
       saveState();
       renderLedger(true);
@@ -1108,28 +1399,124 @@
       clack(0.55, 0.1);
       clack(0.42, 0.07, 0.07);
 
-      rolling = false;
+      busy = false;
       setControlsDisabled(false);
     }, ROLL_MS + 40);
   }
 
-  /* ── 切换骰子颗数：重建骰子并立即掷一把 ── */
+  /* ── 转盘流程 ── */
+  function startWheelTicks(duration) {
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    function tick() {
+      if (!wheel || !wheel.spinning) return;
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      var p = Math.min(1, (now - t0) / duration);
+      clack(1.05 - 0.35 * p, 0.032 * (1 - 0.4 * p));
+      var delay = 42 + 300 * Math.pow(p, 3.4); // 越转越慢，敲击声跟着稀疏下来
+      wheelTickTimer = window.setTimeout(tick, delay);
+    }
+    tick();
+  }
+
+  function spinWheel() {
+    if (state.mode !== "wheel" || busy || !wheel) return;
+    busy = true;
+    setControlsDisabled(true);
+
+    var N = wheel.values.length;
+    var idx = randomIndex(N);            // 均匀抽一格，每格概率严格 1/N
+    var value = wheel.values[idx];
+    var seg = wheel.seg;
+
+    /* 目标角度：第 idx 格中心（偏离顶部 (idx+0.5)*seg）转到顶部 → 旋转 -(idx+0.5)*seg；
+       再在格内加一点随机偏移，让落点自然，但始终留在同一格内。 */
+    var want = (360 - ((idx + 0.5) * seg) % 360) % 360;
+    var jitter = (Math.random() * 2 - 1) * seg * 0.34;
+    var cur = wheel.rotation % 360;
+    var delta = (((want + jitter - cur) % 360) + 360) % 360;
+    var end = wheel.rotation + 4 * 360 + delta;
+
+    wheel.spinning = true;
+    wheel.end = end;
+    totalWrap.classList.remove("pop");
+    sealEl.classList.remove("show");
+    totalEl.textContent = "–";
+    noteEl.textContent = "转盘转动中……";
+    liveEl.textContent = "转盘转动中。";
+
+    wheelRotor.style.transition = "none";
+    wheelRotor.style.transform = "rotate(" + wheel.rotation + "deg)";
+    void wheelRotor.offsetWidth;
+    wheelRotor.style.transition = "transform " + WHEEL_MS + "ms cubic-bezier(0.12, 0.72, 0.14, 1)";
+    wheelRotor.style.transform = "rotate(" + end.toFixed(3) + "deg)";
+
+    startWheelTicks(WHEEL_MS);
+
+    wheelTimer = window.setTimeout(function () {
+      wheel.spinning = false;
+      window.clearTimeout(wheelTickTimer);
+      var norm = ((end % 360) + 360) % 360;
+      wheel.rotation = norm;
+      wheelRotor.style.transition = "none";
+      wheelRotor.style.transform = "rotate(" + norm.toFixed(3) + "deg)";
+
+      showWheelResult(value, { pop: true });
+
+      state.count += 1;
+      state.history.unshift({ k: "wheel", v: value });
+      if (state.history.length > HISTORY_MAX) state.history.length = HISTORY_MAX;
+      saveState();
+      renderLedger(true);
+
+      liveEl.textContent = "转盘停在 " + value + " 点。1–12 共 12 格，每格概率 8.3%。";
+
+      clack(0.62, 0.1);
+      clack(0.45, 0.07, 0.08);
+
+      busy = false;
+      setControlsDisabled(false);
+    }, WHEEL_MS + 80);
+  }
+
+  /* ── 当前玩法的动作 ── */
+  function activate() {
+    if (state.mode === "wheel") spinWheel();
+    else roll();
+  }
+
+  /* ── 切换玩法 / 颗数：重建并立刻来一把 ── */
+  function setMode(mode) {
+    if (busy || (mode !== "dice" && mode !== "wheel") || mode === state.mode) return;
+    state.mode = mode;
+    saveState();
+    updateModeUI();
+    prepareIdle();
+    activate();
+  }
   function setCount(n) {
-    if (rolling || n < 1 || n > MAX_DICE || n === state.n) return;
+    if (busy || state.mode !== "dice" || !(n >= 1 && n <= MAX_DICE) || n === state.n) return;
     state.n = n;
     saveState();
     updateCountUI();
     buildDice(n);
+    idleDiceDisplay();
     roll();
   }
 
   /* ── 事件 ── */
-  rollBtn.addEventListener("click", function () { roll(); });
+  rollBtn.addEventListener("click", activate);
   diceEl.addEventListener("click", function () { roll(); });
   diceEl.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); roll(); }
   });
+  wheelWrap.addEventListener("click", function () { spinWheel(); });
+  wheelWrap.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); spinWheel(); }
+  });
 
+  modeBtns.forEach(function (b) {
+    b.addEventListener("click", function () { setMode(b.dataset.mode); });
+  });
   segBtns.forEach(function (b) {
     b.addEventListener("click", function () { setCount(+b.dataset.n); });
   });
@@ -1140,9 +1527,9 @@
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (e.code === "Space" || e.key === " ") {
       e.preventDefault();
-      roll();
+      activate();
     } else if (e.key === "r" || e.key === "R") {
-      roll();
+      activate();
     } else if (e.key >= "1" && e.key <= "4") {
       setCount(+e.key);
     }
@@ -1156,7 +1543,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
-    if (rolling) return;
+    if (busy) return;
     state.count = 0;
     state.doubles = 0;
     state.history = [];
@@ -1165,20 +1552,33 @@
     liveEl.textContent = "战绩已清零。";
   });
 
-  /* ── 启动：有存档就恢复上一把，首次打开自动掷一把 ── */
+  /* ── 启动：恢复上次的玩法与结果；首次打开自动来一把 ── */
   function boot() {
     updateSoundUI();
-    buildDice(state.n);
+    updateModeUI();
     updateCountUI();
+
     var last = state.history[0];
-    if (last) {
-      last.vals.forEach(function (v, idx) { renderFace(dice[idx].die, v); });
-      paintVerdict(last.vals, { pop: false });
-      renderLedger(false);
+    if (state.mode === "wheel") {
+      buildWheel();
+      if (last && last.k === "wheel") {
+        placeWheelAt(last.v - 1);
+        showWheelResult(last.v, { pop: false });
+      } else {
+        idleWheelDisplay();
+      }
     } else {
-      renderLedger(false);
-      window.setTimeout(roll, 520);
+      buildDice(state.n);
+      if (last && last.k === "dice" && last.vals.length === dice.length) {
+        last.vals.forEach(function (v, idx) { renderFace(dice[idx].die, v); });
+        paintVerdict(last.vals, { pop: false });
+      } else {
+        idleDiceDisplay();
+      }
     }
+    renderLedger(false);
+
+    if (!state.history.length) window.setTimeout(activate, 520);
   }
 
   boot();
