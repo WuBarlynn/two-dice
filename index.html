@@ -1167,15 +1167,25 @@
   /* ── 幸运转盘：25 格等分（0 固定一格、1–12 各两格），每格 1/25 = 4% ──
      - 0 永远在 index 0（初始正对指针）；
      - 每次转之前把其余 24 格用 Fisher–Yates + randomIndex 真随机重新打乱；
+     - 打乱后若出现相同数字相邻（含隔着 0 的 24↔1 两侧），整次重洗（拒绝采样），
+       只接受「任意相邻两格数字不同」的排列；
      - 洗牌只改变数字的位置，不改变格子数量；抽格仍是 randomIndex(25) 均匀抽一格，
        抽格与洗牌相互独立 → 0 的概率 1/25，1–12 各 2/25，与排列顺序无关。 */
   function shuffledWheelValues() {
-    var rest = WHEEL_NONZERO.slice();
-    for (var i = rest.length - 1; i > 0; i--) {
-      var j = randomIndex(i + 1);
-      var t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+    for (var attempt = 0; attempt < 500; attempt++) {
+      var rest = WHEEL_NONZERO.slice();
+      for (var i = rest.length - 1; i > 0; i--) {
+        var j = randomIndex(i + 1);
+        var t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+      }
+      var ok = (rest[0] !== rest[rest.length - 1]); // 0 两侧也不放同一个数
+      for (var k = 1; ok && k < rest.length; k++) {
+        if (rest[k] === rest[k - 1]) ok = false;      // 相邻不同
+      }
+      if (ok) return [0].concat(rest);
     }
-    return [0].concat(rest);
+    // 兜底（实际概率可忽略）：1..12,1..12，相邻与 0 两侧均不同
+    return [0].concat(WHEEL_NONZERO);
   }
 
   function wheelNoteHTML() {
